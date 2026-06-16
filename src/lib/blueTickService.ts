@@ -53,13 +53,15 @@ export const processBlueTick = async (
     console.log(`📝 Processing blue tick for user ${userId}: ${status}`);
     
     const userRef = doc(db, 'users', userId);
+    // Use dot-path updates so the original request's `reason` and
+    // `requestedAt` are preserved. Writing a whole `blueTick` map here would
+    // replace the nested object entirely and drop those fields, which the
+    // user/admin UIs still read for processed (VERIFIED/REJECTED) requests.
     await updateDoc(userRef, {
-      blueTick: {
-        status,
-        processedBy: adminId,
-        processedAt: Timestamp.now(),
-        processedReason: processedReason || '',
-      }
+      'blueTick.status': status,
+      'blueTick.processedBy': adminId,
+      'blueTick.processedAt': Timestamp.now(),
+      'blueTick.processedReason': processedReason || '',
     });
 
     // Log admin action
