@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { User } from 'firebase/auth';
 import { getUserChats, getMessages, sendMessage, markMessagesAsRead, markMessagesAsDelivered } from '@/lib/chat';
 import { searchUsers, signOut, getUserById } from '@/lib/auth';
@@ -66,9 +66,13 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<HTMLInputElement>(null);
 
-  // Debounce search function
-  const debounceSearch = useCallback(
-    (term: string) => {
+  // Debounce search function.
+  // Must create the debounced function ONCE so its internal timeout persists
+  // across keystrokes; otherwise every call builds a fresh debounce instance
+  // with its own timer and clearTimeout can never cancel the previous one,
+  // which fires a search request on every keystroke instead of debouncing.
+  const debounceSearch = useMemo(
+    () =>
       debounce(async (searchTerm: string) => {
         if (searchTerm.trim()) {
           setIsSearching(true);
@@ -87,8 +91,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
           setSearchResults([]);
           setShowSearch(false);
         }
-      }, 300)(term); // Delay 300ms
-    },
+      }, 300), // Delay 300ms
     [user.uid]
   );
 
