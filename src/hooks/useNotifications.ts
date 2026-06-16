@@ -67,21 +67,26 @@ export function useNotifications() {
 
   // Setup FCM foreground listener
   useEffect(() => {
-    if (settings.notificationsEnabled) {
-      notificationService.setupForegroundListener((payload) => {
-        console.log('📨 Received notification:', payload);
-        
-        // Show notification if tab is not focused
-        if (document.hidden && settings.messageNotifications) {
-          // FCM will handle this automatically
-        }
-        
-        // Play sound if enabled
-        if (settings.soundEnabled) {
-          playNotificationSound();
-        }
-      });
-    }
+    if (!settings.notificationsEnabled) return;
+
+    const unsubscribe = notificationService.setupForegroundListener((payload) => {
+      console.log('📨 Received notification:', payload);
+
+      // Show notification if tab is not focused
+      if (document.hidden && settings.messageNotifications) {
+        // FCM will handle this automatically
+      }
+
+      // Play sound if enabled
+      if (settings.soundEnabled) {
+        playNotificationSound();
+      }
+    });
+
+    // Tear down the FCM listener when settings change or the component unmounts;
+    // without this, onMessage handlers accumulate on every settings change and
+    // a single incoming message fires the callback (and sound) multiple times.
+    return () => unsubscribe();
   }, [settings.notificationsEnabled, settings.messageNotifications, settings.soundEnabled, playNotificationSound]);
 
   const showMessageNotification = useCallback((senderName: string, message: string, senderAvatar?: string) => {

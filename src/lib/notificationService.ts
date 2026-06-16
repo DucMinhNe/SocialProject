@@ -173,15 +173,17 @@ class NotificationService {
     }
   }
 
-  // Setup foreground message listener
-  setupForegroundListener(callback: (payload: any) => void) {
+  // Setup foreground message listener.
+  // Returns an unsubscribe function so callers (e.g. React effects) can
+  // tear the listener down; returns a no-op when messaging is unavailable.
+  setupForegroundListener(callback: (payload: any) => void): () => void {
     if (!this.messaging) {
       console.warn('❌ Messaging not initialized - FCM foreground messages won\'t work');
-      return;
+      return () => {};
     }
 
     try {
-      onMessage(this.messaging, (payload) => {
+      return onMessage(this.messaging, (payload) => {
         console.log('📨 Message received in foreground:', payload);
 
         // Show browser notification if page is not in focus
@@ -193,6 +195,7 @@ class NotificationService {
       });
     } catch (error) {
       console.error('❌ Error setting up foreground listener:', error);
+      return () => {};
     }
   }
 
