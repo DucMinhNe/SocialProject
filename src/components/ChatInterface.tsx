@@ -26,13 +26,18 @@ function debounce<T extends (...args: any[]) => any>(
 function highlightMatch(text: string, searchTerm: string) {
   if (!text || !searchTerm.trim()) return text;
   
-  const regex = new RegExp(`(${searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  const escaped = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`(${escaped})`, 'gi');
   const parts = text.split(regex);
-  
+  const termLower = searchTerm.toLowerCase();
+
   return (
     <>
-      {parts.map((part, i) => 
-        regex.test(part) ? (
+      {parts.map((part, i) =>
+        // Compare against the search term directly. A global regex's test()
+        // is stateful (it advances lastIndex between calls), so reusing it
+        // across parts.map would skip/mismatch some matching segments.
+        part.toLowerCase() === termLower ? (
           <span key={i} className="bg-yellow-200 font-semibold">{part}</span>
         ) : (
           <span key={i}>{part}</span>
