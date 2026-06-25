@@ -172,8 +172,10 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
       const unsubscribe = getMessages(selectedChat.id, setMessages);
       
       // Mark messages as delivered khi vào chat
-      markMessagesAsDelivered(selectedChat.id, user.uid);
-      
+      markMessagesAsDelivered(selectedChat.id, user.uid).catch((error) => {
+        console.error('Error marking messages as delivered:', error);
+      });
+
       return () => unsubscribe();
     }
   }, [selectedChat, user.uid]);
